@@ -1,10 +1,13 @@
 import express from "express";
 import authRouter from "./routes/auth-routes";
 import exchangeRouter from "./routes/exchange-routes";
+import { onPriceUpdateFromBinance } from "./utils/index-price";
 
 const app = express();
 app.use(express.json());
 const PORT = 3000;
+
+void onPriceUpdateFromBinance();
 
 app.use(authRouter);
 app.use(exchangeRouter);
@@ -27,10 +30,8 @@ app.get("/orders/:marketId", (req, res) => { })
 app.get("/fills", (req, res) => { });
 
 async function liqudationChecks(asset: string, price: number) {
-
+    
 }
 
 
-async function onPriceUpdateFromBinance(asset: string, price: number) {
-    liqudationChecks(asset, price);
-}
+
