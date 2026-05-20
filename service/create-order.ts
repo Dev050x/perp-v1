@@ -1,5 +1,5 @@
 import { get_order_id, orderbooks, users, type Bid, type CreateOrderInput } from "../store/exchange-store";
-import { get_user, upsert_user_position } from "../utils/user";
+import { get_user, upsert_user_order, upsert_user_position } from "../utils/user";
 
 export function handleLimitOrder(data: CreateOrderInput): number {
 
@@ -35,6 +35,8 @@ export function handleLimitOrder(data: CreateOrderInput): number {
                         order.qty -= qty;
                         order.qty === 0 ? availableOrders.splice(0, 1) : null;
                         order.qty === 0 ? null : order.filledQty += qty;
+                        const status = order.qty === 0 ? "filled" : "partiallyFilled";
+                        upsert_user_order(order.userId, status, order.orderId);
                         //TODO: need to think about margin to update here for order
                         ask.availableQty -= qty;
                         qty = 0;
@@ -45,6 +47,8 @@ export function handleLimitOrder(data: CreateOrderInput): number {
                         qty -= availableQty;
                         ask.availableQty -= availableQty;
                         ask.openOrders.splice(0, 1);
+                        //need to update couterparty order status to filled
+                        upsert_user_order(order.userId, "filled", order.orderId);
                     }
                 }
 
@@ -81,6 +85,8 @@ export function handleLimitOrder(data: CreateOrderInput): number {
                         //TODO: also need to update other order thing(maybee)
                         order.qty -= qty;
                         bid.availableQty -= qty;
+                        const status = order.qty === 0 ? "filled" : "partiallyFilled";
+                        upsert_user_order(order.userId, status, order.orderId);
                         (order.qty === 0 ? orders.splice(0, 1) : null);
                         qty = 0;
                         break;
@@ -88,6 +94,7 @@ export function handleLimitOrder(data: CreateOrderInput): number {
                         qty -= availableQty;
                         bid.availableQty -= availableQty;
                         orders.splice(0, 1);
+                        upsert_user_order(order.userId, "filled", order.orderId);
                     }
                 }
             } else {
@@ -122,15 +129,17 @@ export function handleMarketOrder(data: CreateOrderInput): number {
             const orders = asks[price]!.openOrders;
 
             for (const order of orders) {
-                if(asks[price]!.availableQty === 0) {
+                if (asks[price]!.availableQty === 0) {
                     break;
                 }
                 const user = get_user(data.userId)!;
                 const counter_party = get_user(order.userId)!;
                 upsert_user_position("LONG", order.qty, data.margin, user.positions, price, data.symbol);
                 upsert_user_position("SHORT", order.qty, order.margin, counter_party.positions, price, data.symbol);
-                
+
                 if (order.qty >= qty) {
+                    const status = order.qty === 0 ? "filled" : "partiallyFilled";
+                upsert_user_order(order.userId, status, order.orderId);
                     order.qty -= qty;
                     asks[price]!.availableQty -= qty;
                     qty = 0;
@@ -140,7 +149,8 @@ export function handleMarketOrder(data: CreateOrderInput): number {
 
                     qty -= order.qty;
                     asks[price]!.availableQty -= order.qty;
-                    orders.splice(0,1);
+                    orders.splice(0, 1);
+                    upsert_user_order(order.userId, "filled", order.orderId);
                 }
             }
         }
@@ -150,37 +160,38 @@ export function handleMarketOrder(data: CreateOrderInput): number {
         console.log("short market order received");
         const bids = asset_orderbook.bids!;
         const prices: number[] = [];
-        for(const [price, _] of Object.entries(bids)) {
+        for (const [price, _] of Object.entries(bids)) {
             prices.push(parseInt(price));
         }
-        prices.sort((a,b) => (b-a));
+        prices.sort((a, b) => (b - a));
 
-        for(const price of prices) {
+        for (const price of prices) {
             const availableQty = bids[price]!.availableQty;
             const openOrders = bids[price]!.openOrders;
             console.log("available qty: ", availableQty);
             console.log("open orders: ", openOrders);
-            if(bids[price]!.availableQty === 0) {
+            if (bids[price]!.availableQty === 0) {
                 break;
             }
-            
-            for(const order of openOrders) {
+
+            for (const order of openOrders) {
 
                 const user = get_user(data.userId)!;
                 const counter_party = get_user(order.userId)!;
                 upsert_user_position("LONG", order.qty, data.margin, user.positions, price, data.symbol);
                 upsert_user_position("SHORT", order.qty, order.margin, counter_party.positions, price, data.symbol);
 
-                if(order.qty >= qty){
+                if (order.qty >= qty) {
                     order.qty -= qty;
                     bids[price]!.availableQty -= qty;
                     qty = 0;
-                    order.qty === 0 ? openOrders.splice(0,1) : null;
+                    order.qty === 0 ? openOrders.splice(0, 1) : null;
                     break;
-                }else {
+                } else {
                     qty -= order.qty;
                     bids[price]!.availableQty -= order.qty;
-                    openOrders.splice(0,1);
+                    openOrders.splice(0, 1);
+                    upsert_user_order(order.userId, "filled", order.orderId);
                 }
             }
         }

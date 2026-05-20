@@ -1,9 +1,11 @@
 import type { Request, Response } from "express";
 import { handleLimitOrder, handleMarketOrder, updateOrderBook } from "../service/create-order";
-import { orderbooks, users, type CreateOrderInput } from "../store/exchange-store";
+import { get_order_id, orderbooks, users, type CreateOrderInput } from "../store/exchange-store";
+import { crate_user_order } from "../utils/user";
 
 export function createOrder(req: Request, res: Response) {
     const data: CreateOrderInput = req.body;
+    const orderId = get_order_id();
     //TODO: check have enough usd
     if (data.type === "LONG") {
         if (data.orderType === "limit") {
@@ -16,11 +18,14 @@ export function createOrder(req: Request, res: Response) {
             if (remaining_qty !== 0) {
                 const status = (data.qty === remaining_qty ? "open" : "partiallyFilled");
                 data.qty = remaining_qty;
-                updateOrderBook(data, status);
+                updateOrderBook(data);
+                crate_user_order(data, status, orderId);
             }
         }
         if (data.orderType === "market") {
-            handleMarketOrder(data);
+            const remaining_qty = handleMarketOrder(data);
+            const status = (data.qty === remaining_qty ? "open" : "partiallyFilled");
+            crate_user_order(data, status, orderId);
         }
     }
 
@@ -35,12 +40,14 @@ export function createOrder(req: Request, res: Response) {
             if (remaining_qty !== 0) {
                 const status = (data.qty === remaining_qty ? "open" : "partiallyFilled");
                 data.qty = remaining_qty;
-                updateOrderBook(data, status);
+                updateOrderBook(data);
+                crate_user_order(data, status, orderId);
             }
         }
         if (data.orderType === "market") {
-            console.log("received the sell market order");
-            handleMarketOrder(data);
+            const remaining_qty = handleMarketOrder(data);
+            const status = (data.qty === remaining_qty ? "open" : "partiallyFilled");
+            crate_user_order(data, status, orderId);
         }
     }
 
