@@ -19,11 +19,11 @@ export const users: USER[] = [{
         available: 2000,
         locked: 1000
     },
-    positions: [
+    positions: [            //open posiition 
         { market: "SOL", type: "LONG", qty: 10, margin: 500, liquidationPrice: 40, averagePrice: 90, pnL: 100 },
         { market: "ETH", type: "SHORT", qty: 1, margin: 500, liquidationPrice: 2400, averagePrice: 1900, pnL: -100 }
     ],
-    orders: [
+    orders: [               //order history
         { orderId: 1, market: "SOL", type: "LONG", qty: 10, margin: 500, orderType: "limit", price: 90, status: "filled" },
         { orderId: 2, market: "ETH", type: "SHORT", qty: 10, margin: 500, orderType: "limit", price: 1900, status: "filled" },
         { orderId: 3, market: "BTC", type: "LONG", qty: 10, margin: 500, orderType: "limit", price: 1900, status: "cancelled" },
@@ -149,9 +149,8 @@ const fills = [{
 
 
 export interface CreateOrderInput {
-    type: string;
-    orderType: string;
-    side: string;
+    type: string;       //LONG/SHORT
+    orderType: string;  //limit/market
     symbol: string;
     price: number;
     margin: number;

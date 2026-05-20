@@ -35,10 +35,3 @@ export function upsert_user_position(type: "LONG" | "SHORT", qty: number, margin
         averagePrice: price,
     });
 }
-
-export function get_user_current_order(openOrders: OPEN_ORDER[], userId: string): OPEN_ORDER | undefined {
-
-    
-
-    return undefined;   
-}

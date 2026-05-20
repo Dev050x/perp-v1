@@ -1,13 +1,12 @@
 import { get_order_id, orderbooks, users, type Bid, type CreateOrderInput } from "../store/exchange-store";
-import { calculateLiquidationPrice } from "../utils/prices";
-import { get_user, get_user_asset_position, get_user_current_order, upsert_user_position } from "../utils/user";
+import { get_user, upsert_user_position } from "../utils/user";
 
 export function handleLimitOrder(data: CreateOrderInput): number {
 
     const asset_orderbook = orderbooks[data.symbol]!;
     let qty = data.qty;
 
-    if (data.side === "buy") {
+    if (data.type === "LONG") {
         const asks = asset_orderbook.asks!;
         const asks_price: number[] = [];
         for (const [price, _] of Object.entries(asks)) {
@@ -33,9 +32,10 @@ export function handleLimitOrder(data: CreateOrderInput): number {
                     upsert_user_position("LONG", order.qty, data.margin, user.positions, price, data.symbol);
                     upsert_user_position("SHORT", order.qty, order.margin, counter_party.positions, price, data.symbol);
                     if (order.qty >= qty) {
-                        //TODO: also need to update other order thing(maybee)
                         order.qty -= qty;
                         order.qty === 0 ? availableOrders.splice(0, 1) : null;
+                        order.qty === 0 ? null : order.filledQty += qty;
+                        //TODO: need to think about margin to update here for order
                         ask.availableQty -= qty;
                         qty = 0;
                         break;
@@ -57,7 +57,7 @@ export function handleLimitOrder(data: CreateOrderInput): number {
         return qty;
     }
 
-    if (data.side === "sell") {
+    if (data.type === "SHORT") {
 
         const bids = asset_orderbook.bids;
         const bid_price: number[] = [];
@@ -105,24 +105,95 @@ export function handleMarketOrder(data: CreateOrderInput): number {
     const asset_orderbook = orderbooks[data.symbol]!;
     let qty = data.qty!;
 
-    if (data.orderType === "LONG") {
-        
+    if (data.type === "LONG") {
 
+        const asks = asset_orderbook.asks!;
+        const prices: number[] = [];
+        for (const [price, _] of Object.entries(asks)) {
+            prices.push(parseInt(price));
+        }
+        prices.sort((a, b) => a - b);
 
+        for (const price of prices) {
+            if (qty === 0) {
+                break;
+            }
+            let availableQty = asks[price]!.availableQty;
+            const orders = asks[price]!.openOrders;
+
+            for (const order of orders) {
+                if(asks[price]!.availableQty === 0) {
+                    break;
+                }
+                const user = get_user(data.userId)!;
+                const counter_party = get_user(order.userId)!;
+                upsert_user_position("LONG", order.qty, data.margin, user.positions, price, data.symbol);
+                upsert_user_position("SHORT", order.qty, order.margin, counter_party.positions, price, data.symbol);
+                
+                if (order.qty >= qty) {
+                    order.qty -= qty;
+                    asks[price]!.availableQty -= qty;
+                    qty = 0;
+                    order.qty === 0 ? orders.splice(0, 1) : null;
+                    break;
+                } else {
+
+                    qty -= order.qty;
+                    asks[price]!.availableQty -= order.qty;
+                    orders.splice(0,1);
+                }
+            }
+        }
     }
 
-    if (data.orderType === "SHORT") {
+    if (data.type === "SHORT") {
+        console.log("short market order received");
+        const bids = asset_orderbook.bids!;
+        const prices: number[] = [];
+        for(const [price, _] of Object.entries(bids)) {
+            prices.push(parseInt(price));
+        }
+        prices.sort((a,b) => (b-a));
 
+        for(const price of prices) {
+            const availableQty = bids[price]!.availableQty;
+            const openOrders = bids[price]!.openOrders;
+            console.log("available qty: ", availableQty);
+            console.log("open orders: ", openOrders);
+            if(bids[price]!.availableQty === 0) {
+                break;
+            }
+            
+            for(const order of openOrders) {
+
+                const user = get_user(data.userId)!;
+                const counter_party = get_user(order.userId)!;
+                upsert_user_position("LONG", order.qty, data.margin, user.positions, price, data.symbol);
+                upsert_user_position("SHORT", order.qty, order.margin, counter_party.positions, price, data.symbol);
+
+                if(order.qty >= qty){
+                    order.qty -= qty;
+                    bids[price]!.availableQty -= qty;
+                    qty = 0;
+                    order.qty === 0 ? openOrders.splice(0,1) : null;
+                    break;
+                }else {
+                    qty -= order.qty;
+                    bids[price]!.availableQty -= order.qty;
+                    openOrders.splice(0,1);
+                }
+            }
+        }
     }
 
-    return 0;
+    return qty;
 
 }
 
 export function updateOrderBook(data: CreateOrderInput) {
     const asset_orderbook = orderbooks[data.symbol]!;
 
-    if (data.side === "buy") {
+    if (data.type === "LONG") {
         const bids = asset_orderbook.bids!;
         const price = data.price;
 
@@ -142,7 +213,7 @@ export function updateOrderBook(data: CreateOrderInput) {
         });
     }
 
-    if (data.side === "sell") {
+    if (data.type === "SHORT") {
         const asks = asset_orderbook.asks!;
         const price = data.price;
         asks[price] ??= {
