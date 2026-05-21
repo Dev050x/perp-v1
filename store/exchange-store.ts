@@ -11,41 +11,26 @@ export interface USER {
 }
 
 
+// {
+//     userId: 1,
+//     username: "harkirat",
+//     password: 123123,
+//     collateral: {
+//         available: 2000,
+//         locked: 1000
+//     },
+//     positions: [            //open posiition 
+//         { market: "SOL", type: "LONG", qty: 10, margin: 500, liquidationPrice: 40, averagePrice: 90, pnL: 100 },
+//         { market: "ETH", type: "SHORT", qty: 1, margin: 500, liquidationPrice: 2400, averagePrice: 1900, pnL: -100 }
+//     ],
+//     orders: [               //order history
+//         { orderId: 1, market: "SOL", type: "LONG", qty: 10, margin: 500, orderType: "limit", price: 90, status: "filled" },
+//         { orderId: 2, market: "ETH", type: "SHORT", qty: 10, margin: 500, orderType: "limit", price: 1900, status: "filled" },
+//         { orderId: 3, market: "BTC", type: "LONG", qty: 10, margin: 500, orderType: "limit", price: 1900, status: "cancelled" },
+//     ]
+// }
+
 export const users: USER[] = [{
-    userId: 1,
-    username: "harkirat",
-    password: 123123,
-    collateral: {
-        available: 2000,
-        locked: 1000
-    },
-    positions: [            //open posiition 
-        { market: "SOL", type: "LONG", qty: 10, margin: 500, liquidationPrice: 40, averagePrice: 90, pnL: 100 },
-        { market: "ETH", type: "SHORT", qty: 1, margin: 500, liquidationPrice: 2400, averagePrice: 1900, pnL: -100 }
-    ],
-    orders: [               //order history
-        { orderId: 1, market: "SOL", type: "LONG", qty: 10, margin: 500, orderType: "limit", price: 90, status: "filled" },
-        { orderId: 2, market: "ETH", type: "SHORT", qty: 10, margin: 500, orderType: "limit", price: 1900, status: "filled" },
-        { orderId: 3, market: "BTC", type: "LONG", qty: 10, margin: 500, orderType: "limit", price: 1900, status: "cancelled" },
-    ]
-}, {
-    userId: 2,
-    username: "raman",
-    password: 123123,
-    collateral: {
-        available: 2000,
-        locked: 2000
-    },
-    positions: [
-        { market: "SOL", type: "SHORT", qty: 10, margin: 1000, liquidationPrice: 1900, pnL: 200, averagePrice: 90 },
-        { market: "ETH", type: "LONG", qty: 1, margin: 1000, liquidationPrice: 900, pnL: -100, averagePrice: 1900 }
-    ],
-    orders: [
-        { orderId: 10, market: "SOL", type: "SHORT", qty: 10, margin: 500, orderType: "market", price: 90, status: "filled" },
-        { orderId: 11, market: "ETH", type: "LONG", qty: 10, margin: 500, orderType: "market", price: 1900, status: "filled" },
-        { orderId: 12, market: "ZEC", type: "LONG", qty: 10, margin: 500, orderType: "limit", price: 1900, status: "open" },
-    ]
-}, {
     userId: 3,
     username: "divpatel",
     password: 123123,

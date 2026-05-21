@@ -21,10 +21,47 @@ export function get_user_asset_position(positions: POSITION[], symbol: string): 
 
 export function upsert_user_position(type: "LONG" | "SHORT", qty: number, margin: number, positions: POSITION[], price: number, symbol: string) {
     const user_asset_position = get_user_asset_position(positions, symbol);
-    if (user_asset_position) {
-        //TODO: update user asset position
-    }
 
+    //TODO: check entire if
+    if (user_asset_position) {
+
+        if (user_asset_position.type === type) {
+            console.log("user position before new same position added: ", user_asset_position);
+            const new_average_price = (((user_asset_position.averagePrice * user_asset_position.qty) + (qty * price)) / (qty + user_asset_position.qty));
+            const new_liquidation_price = calculateLiquidationPrice(new_average_price, user_asset_position.margin + margin, user_asset_position.qty + qty, type)!;
+            user_asset_position.qty += qty;
+            user_asset_position.margin += margin;
+            user_asset_position.liquidationPrice = new_liquidation_price,
+            user_asset_position.averagePrice = new_average_price;
+            console.log("user position after new same position added: ", user_asset_position);
+
+        } else {
+            //TODO: need to update user balance
+            const released_margin = user_asset_position.margin * (qty / user_asset_position.qty);
+            if (user_asset_position.qty < qty) {
+                user_asset_position.market = type;
+                // margin will decrease(release margin directly go to the user balance)
+                user_asset_position.margin -= released_margin;
+                user_asset_position.qty = qty - user_asset_position.qty;
+                user_asset_position.liquidationPrice = calculateLiquidationPrice(user_asset_position.averagePrice, user_asset_position.margin, user_asset_position.qty, user_asset_position.market)!;
+                console.log("user position after new same position added: ", user_asset_position);
+                // TODO: pnl
+            } else {
+                const index = user_asset_position.qty === qty ? (positions.findIndex(position => position.market === type)) : -1;
+                if (index !== -1) {
+                    positions.splice(index, 1);
+                    return;
+                }
+                user_asset_position.qty -= qty;
+                user_asset_position.margin -= released_margin;
+                user_asset_position.liquidationPrice = calculateLiquidationPrice(user_asset_position.averagePrice, user_asset_position.margin, user_asset_position.qty, user_asset_position.market)!;
+                console.log("user position after new same position added: ", user_asset_position);
+            }
+        }
+
+        return;
+    }
+    console.log("value getting by position function: ",price, margin, qty, type );
     positions?.push({
         market: symbol,
         type,
@@ -50,10 +87,10 @@ export function upsert_user_order(userId: number, status: string, orderId: numbe
         return
     }
 
-    
+
 }
 
-export function crate_user_order(data: CreateOrderInput, status: string, orderId: number){
+export function crate_user_order(data: CreateOrderInput, status: string, orderId: number) {
     const user = get_user(data.userId)!;
     const user_orders = user.orders;
     user_orders.push({
