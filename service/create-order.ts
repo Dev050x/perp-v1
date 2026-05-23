@@ -33,8 +33,8 @@ export function handleLimitOrder(data: CreateOrderInput): number {
                     const user = get_user(data.userId)!;
                     const counter_party = get_user(order.userId)!;
                     if (order.qty >= qty) {
-                        upsert_user_position("LONG", qty, (qty * data.margin) / qty , user.positions, price, data.symbol);
-                        upsert_user_position("SHORT", qty, (qty * order.margin)/ order.qty , counter_party.positions, price, data.symbol);
+                        upsert_user_position("LONG", qty, (qty * data.margin) / qty , user.positions, price, data.symbol, user.userId);
+                        upsert_user_position("SHORT", qty, (qty * order.margin)/ order.qty , counter_party.positions, price, data.symbol, order.userId);
                         order.margin -= (qty * order.margin)  / qty;
                         order.qty -= qty;
                         order.qty === 0 ? availableOrders.splice(0, 1) : null;
@@ -48,8 +48,8 @@ export function handleLimitOrder(data: CreateOrderInput): number {
 
                     } else {
                         //take out entire order from the orders
-                        upsert_user_position("LONG", order.qty, (order.qty* data.margin) / qty, user.positions, price, data.symbol);
-                        upsert_user_position("SHORT", order.qty, (order.qty* order.margin) / order.qty, counter_party.positions, price, data.symbol);
+                        upsert_user_position("LONG", order.qty, (order.qty* data.margin) / qty, user.positions, price, data.symbol, user.userId);
+                        upsert_user_position("SHORT", order.qty, (order.qty* order.margin) / order.qty, counter_party.positions, price, data.symbol, order.userId);
                         qty -= availableQty;
                         ask.availableQty -= availableQty;
                         ask.openOrders.splice(0, 1);
@@ -87,8 +87,8 @@ export function handleLimitOrder(data: CreateOrderInput): number {
                     console.log("counterparty: ", counter_party);
                     if (order.qty >= qty) {
                         //TODO: also need to update other order thing(maybee)
-                        upsert_user_position("SHORT", qty, (qty * data.margin) / qty , user.positions, price, data.symbol);
-                        upsert_user_position("LONG", qty, (qty * order.margin) / order.qty , counter_party.positions, price, data.symbol);
+                        upsert_user_position("SHORT", qty, (qty * data.margin) / qty , user.positions, price, data.symbol, user.userId);
+                        upsert_user_position("LONG", qty, (qty * order.margin) / order.qty , counter_party.positions, price, data.symbol, order.userId);
                         order.margin =  ((qty * order.margin)  / order.qty);
                         order.qty -= qty;
                         bid.availableQty -= qty;
@@ -98,8 +98,8 @@ export function handleLimitOrder(data: CreateOrderInput): number {
                         qty = 0;
                         break;
                     } else {
-                        upsert_user_position("SHORT", order.qty, (order.qty * data.margin) / qty, user.positions, price, data.symbol);
-                        upsert_user_position("LONG", order.qty, (order.qty * order.margin) / order.qty, counter_party.positions, price, data.symbol);
+                        upsert_user_position("SHORT", order.qty, (order.qty * data.margin) / qty, user.positions, price, data.symbol, user.userId);
+                        upsert_user_position("LONG", order.qty, (order.qty * order.margin) / order.qty, counter_party.positions, price, data.symbol, order.userId);
                         qty -= availableQty;
                         bid.availableQty -= availableQty;
                         orders.splice(0, 1);
@@ -147,8 +147,8 @@ export function handleMarketOrder(data: CreateOrderInput): number {
 
                 if (order.qty >= qty) {
                     console.log("earlier margin: ", )
-                    upsert_user_position("LONG", qty, (qty * data.margin) / qty, user.positions, price, data.symbol);
-                    upsert_user_position("SHORT", qty, (qty * order.margin) / order.qty, counter_party.positions, price, data.symbol);
+                    upsert_user_position("LONG", qty, (qty * data.margin) / qty, user.positions, price, data.symbol, user.userId);
+                    upsert_user_position("SHORT", qty, (qty * order.margin) / order.qty, counter_party.positions, price, data.symbol, order.userId);
                     order.margin =  ((qty * order.margin)  / order.qty);
                     const status = order.qty === 0 ? "filled" : "partiallyFilled";
                     upsert_user_order(order.userId, status, order.orderId);
@@ -158,8 +158,8 @@ export function handleMarketOrder(data: CreateOrderInput): number {
                     order.qty === 0 ? orders.splice(0, 1) : null;
                     break;
                 } else {
-                    upsert_user_position("LONG", order.qty, (order.qty * data.margin) / qty, user.positions, price, data.symbol);
-                    upsert_user_position("SHORT", order.qty, (order.qty * order.margin) / order.qty, counter_party.positions, price, data.symbol);
+                    upsert_user_position("LONG", order.qty, (order.qty * data.margin) / qty, user.positions, price, data.symbol, user.userId);
+                    upsert_user_position("SHORT", order.qty, (order.qty * order.margin) / order.qty, counter_party.positions, price, data.symbol, order.userId);
                     qty -= order.qty;
                     asks[price]!.availableQty -= order.qty;
                     orders.splice(0, 1);
@@ -194,8 +194,8 @@ export function handleMarketOrder(data: CreateOrderInput): number {
 
 
                 if (order.qty >= qty) {
-                    upsert_user_position("SHORT", qty, (qty * data.margin) / qty , user.positions, price, data.symbol);
-                    upsert_user_position("LONG", qty, (qty * order.margin) / order.qty, counter_party.positions, price, data.symbol);
+                    upsert_user_position("SHORT", qty, (qty * data.margin) / qty , user.positions, price, data.symbol, user.userId);
+                    upsert_user_position("LONG", qty, (qty * order.margin) / order.qty, counter_party.positions, price, data.symbol, order.userId);
                     order.margin =  ((qty * order.margin)  / order.qty);
                     order.qty -= qty;
                     //TODO: need to update orders history
@@ -204,8 +204,8 @@ export function handleMarketOrder(data: CreateOrderInput): number {
                     order.qty === 0 ? openOrders.splice(0, 1) : null;
                     break;
                 } else {
-                    upsert_user_position("SHORT", order.qty, (order.qty * data.margin) / qty, user.positions, price, data.symbol);
-                    upsert_user_position("LONG", order.qty, ( order.qty * order.margin) / order.qty, counter_party.positions, price, data.symbol);
+                    upsert_user_position("SHORT", order.qty, (order.qty * data.margin) / qty, user.positions, price, data.symbol, user.userId);
+                    upsert_user_position("LONG", order.qty, ( order.qty * order.margin) / order.qty, counter_party.positions, price, data.symbol, order.userId);
                     qty -= order.qty;
                     bids[price]!.availableQty -= order.qty;
                     openOrders.splice(0, 1);

@@ -29,9 +29,6 @@ app.get("/orders/open/:marketId", (req, res) => { })
 app.get("/orders/:marketId", (req, res) => { })
 app.get("/fills", (req, res) => { });
 
-async function liqudationChecks(asset: string, price: number) {
-    
-}
 
 
 

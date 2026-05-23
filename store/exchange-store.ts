@@ -1,3 +1,6 @@
+import { MinPriorityQueue } from "@datastructures-js/priority-queue";
+
+
 export interface USER {
     userId: number;
     username: string;
@@ -110,8 +113,8 @@ type Orderbook = {
 type Orderbooks = Record<string, Orderbook>
 
 export const orderbooks: Orderbooks = {
-     sol: { bids: {}, asks: {}, lastTradedPrice: 90, indexPrice: 90.01 },
-     eth: { bids: {}, asks: {}, lastTradedPrice: 1900, indexPrice: 1899.9 }
+    sol: { bids: {}, asks: {}, lastTradedPrice: 90, indexPrice: 90.01 },
+    eth: { bids: {}, asks: {}, lastTradedPrice: 1900, indexPrice: 1899.9 }
 }
 
 const fills = [{
@@ -148,3 +151,37 @@ let orderId = 11;
 export function get_order_id(): number {
     return orderId += 1;
 }
+
+export const longHeap: Record<string, MinPriorityQueue<{ liqPrice: number, userId: number }>> = {};
+export const shortHeap: Record<string, MinPriorityQueue<{ liqPrice: number, userId: number }>> = {};
+
+export function getOrCreateLongHeap(market: string): MinPriorityQueue<{ liqPrice: number, userId: number }> {
+    if (!longHeap[market]) {
+        longHeap[market] = new MinPriorityQueue({
+            compare: (a, b) => a.liqPrice - b.liqPrice
+        });
+    }
+    return longHeap[market];
+}
+
+export function getOrCreateShortHeap(market: string): MinPriorityQueue<{ liqPrice: number, userId: number }> {
+    if (!shortHeap[market]) {
+        shortHeap[market] = new MinPriorityQueue({
+            compare: (a, b) => b.liqPrice - a.liqPrice
+        });
+    }
+    return shortHeap[market];
+}
+
+export const set = new Set<string>();
+
+
+type liquidatonReserve = {
+    amount: number,
+    users: {userId: number, liquidatedMargin: number}[],
+}
+
+export const liqduidationReserve: liquidatonReserve = {
+    amount: 0,
+    users: [],
+};
